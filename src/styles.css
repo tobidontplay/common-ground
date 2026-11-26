@@ -381,6 +381,9 @@
   .cg-action-icon-gold { background: color-mix(in srgb, var(--color-primary) 12%, transparent); color: var(--color-primary); }
   .cg-action-icon-success { background: color-mix(in srgb, var(--color-success) 12%, transparent); color: var(--color-success); }
   .cg-action-icon-indigo { background: color-mix(in srgb, var(--color-info) 12%, transparent); color: var(--color-info); }
+  .cg-field { min-height: 2.75rem; border: 1px solid var(--color-border); border-radius: 0.75rem; background: color-mix(in srgb, var(--color-background) 72%, transparent); padding: 0.7rem 0.8rem; color: var(--color-foreground); }
+  .cg-field::placeholder { color: var(--color-muted-foreground); }
+  .cg-field:focus { border-color: var(--color-primary); outline: 2px solid color-mix(in srgb, var(--color-primary) 28%, transparent); outline-offset: 2px; }
   .cg-skeleton { border-radius: 0.5rem; background: linear-gradient(110deg, color-mix(in srgb, var(--color-muted) 80%, transparent) 35%, color-mix(in srgb, var(--color-foreground) 12%, transparent) 50%, color-mix(in srgb, var(--color-muted) 80%, transparent) 65%); background-size: 200% 100%; animation: cg-shimmer 2.4s ease-in-out infinite; }
 }
 

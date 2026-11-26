@@ -22,13 +22,7 @@ export const tripsSchema: CollectionSchema = {
   collaboratorsField: 'collaborators',
   permissions: {
     ...noAnonymousAccess,
-    member: {
-      read: 'shared',
-      create: true,
-      update: 'own',
-      delete: 'own',
-      writableFields: ['name', 'destination', 'startDate', 'endDate', 'status'],
-    },
+    member: { read: 'shared', create: false, update: false, delete: false, writableFields: [] },
     admin: adminAccess,
   },
 }

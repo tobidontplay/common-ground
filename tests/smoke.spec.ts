@@ -57,6 +57,14 @@ test.describe('Smoke tests', () => {
     await expect(page.getByTestId('app-navigation')).toBeVisible({ timeout: 15000 })
   })
 
+  test('protected workflow routes stay inside the app shell when signed out', async ({ page }) => {
+    for (const route of ['/create-trip', '/preferences', '/members', '/trip-options', '/recommendations', '/decision']) {
+      await page.goto(route)
+      await expect(page.getByTestId('app-navigation')).toBeVisible({ timeout: 15000 })
+      await expect(page.getByText('Sign in to continue')).toBeVisible({ timeout: 15000 })
+    }
+  })
+
   test('sign-in button visible when logged out', async ({ page }) => {
     await page.goto('/home')
     await expect(page.getByTestId('nav-sign-in-button')).toBeVisible({ timeout: 15000 })

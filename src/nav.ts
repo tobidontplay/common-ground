@@ -17,5 +17,11 @@ export interface NavItem {
 
 export const nav: NavItem[] = [
   { path: '/home', label: 'My trips' },
+  { path: '/create-trip', label: 'Create trip' },
+  { path: '/preferences', label: 'Private preferences' },
+  { path: '/members', label: 'Members' },
+  { path: '/trip-options', label: 'Trip options' },
+  { path: '/recommendations', label: 'Recommendations' },
+  { path: '/decision', label: 'Decision' },
   { path: '/settings', label: 'Account' },
 ]
