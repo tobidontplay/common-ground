@@ -1,6 +1,7 @@
 import type { ActionHandler } from 'deepspace/worker'
 import { requireActiveTripMember } from '../server/trip-access.js'
 import type { Env } from '../../worker.js'
+import { markTripRecommendationsStale } from './stale-recommendations.js'
 
 type OptionKind = 'accommodation' | 'transport' | 'activity'
 
@@ -80,5 +81,6 @@ export const createOptionAction: ActionHandler<Env> = async ({ userId, params, t
     status: 'active',
   })
   if (!created.success) return { success: false, error: 'Trip option could not be saved' }
+  if (!await markTripRecommendationsStale(tools, input.tripId)) return { success: false, error: 'Option was saved, but the previous recommendation could not be marked stale' }
   return { success: true, data: { optionId: created.data.recordId, tripId: input.tripId, optionKey } }
 }

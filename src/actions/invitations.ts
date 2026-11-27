@@ -33,6 +33,8 @@ interface UserRow extends Record<string, unknown> {
   readonly email?: unknown
 }
 
+const SHARED_TRIP_COLLECTIONS = ['trip_members', 'trip_options', 'recommendations', 'approval_rounds'] as const
+
 function invalidInput(error: string) {
   return { success: false as const, error }
 }
@@ -134,6 +136,18 @@ export const redeemInviteAction: ActionHandler<Env> = async ({ userId, params, t
   if (!tripCollaborators.includes(userId)) tripCollaborators.push(userId)
   const tripUpdate = await tools.update('trips', invite.tripId, { collaborators: tripCollaborators })
   if (!tripUpdate.success) return { success: false, error: 'Trip collaborators could not be updated' }
+  for (const collection of SHARED_TRIP_COLLECTIONS) {
+    const sharedRows = await tools.query<Record<string, unknown>>(collection, { where: { tripId: invite.tripId }, limit: 100 })
+    if (!sharedRows.success) return { success: false, error: 'Trip sharing could not be updated' }
+    for (const record of sharedRows.data.records) {
+      const current = Array.isArray(record.data.collaborators)
+        ? record.data.collaborators.filter((value): value is string => typeof value === 'string')
+        : []
+      const next = current.includes(userId) ? current : [...current, userId]
+      const updated = await tools.update(collection, record.recordId, { collaborators: next })
+      if (!updated.success) return { success: false, error: 'Trip sharing could not be updated' }
+    }
+  }
   const invitationUpdate = await tools.update('invitations', inviteRecord.recordId, { status: 'accepted' })
   if (!invitationUpdate.success) return { success: false, error: 'Invite status could not be finalized' }
   return { success: true, data: { tripId: invite.tripId, membershipId: membershipWrite.data.recordId } }

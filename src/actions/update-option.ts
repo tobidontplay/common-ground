@@ -1,6 +1,7 @@
 import type { ActionHandler } from 'deepspace/worker'
 import { requireActiveTripMember } from '../server/trip-access.js'
 import type { Env } from '../../worker.js'
+import { markTripRecommendationsStale } from './stale-recommendations.js'
 
 interface OptionRow extends Record<string, unknown> {
   readonly tripId?: unknown
@@ -55,6 +56,7 @@ export const updateOptionAction: ActionHandler<Env> = async ({ userId, params, t
   if (!score(input.comfort) || !score(input.convenience) || !score(input.experience)) return invalidInput('comfort, convenience, and experience must be whole numbers from 1 to 10')
   const update = await tools.update('trip_options', input.optionId, { title, description, groupCostCents: input.groupCostCents, inclusivePriceDescription, comfort: input.comfort, convenience: input.convenience, experience: input.experience })
   if (!update.success) return { success: false, error: 'Trip option could not be updated' }
+  if (!await markTripRecommendationsStale(tools, input.tripId)) return { success: false, error: 'Option was updated, but the previous recommendation could not be marked stale' }
   return { success: true, data: { optionId: input.optionId, tripId: input.tripId } }
 }
 
@@ -67,5 +69,6 @@ export const archiveOptionAction: ActionHandler<Env> = async ({ userId, params, 
   if (!option.success || option.data.record.data.tripId !== input.tripId) return invalidInput('Trip option was not found in this room')
   const update = await tools.update('trip_options', input.optionId, { status: 'archived' })
   if (!update.success) return { success: false, error: 'Trip option could not be archived' }
+  if (!await markTripRecommendationsStale(tools, input.tripId)) return { success: false, error: 'Option was archived, but the previous recommendation could not be marked stale' }
   return { success: true, data: { optionId: input.optionId, tripId: input.tripId, status: 'archived' } }
 }

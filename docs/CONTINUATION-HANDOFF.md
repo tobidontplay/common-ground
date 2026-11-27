@@ -1,6 +1,28 @@
 # Common Ground continuation handoff
 
-Updated: 2026-11-26
+Updated: 2026-11-27
+
+## Current implementation checkpoint
+
+The protected recommendation slice is now connected. `generateRecommendation`
+checks active trip membership, reads member constraints only in the worker,
+calls the pure optimizer, and persists aggregate recommendation fields without
+budgets, weights, or member utility arrays. Preference and option writes mark
+current recommendations stale. Invite redemption also updates collaborators on
+existing shared trip rows.
+
+The public Miami demo now keeps its fixtures and optimizer call in
+`src/demo-service.ts`. Its fictional budget and role preview use localStorage
+only, with a reset control. This state cannot access real trips or account
+identity.
+
+New verification result:
+
+- `npx tsc --noEmit --pretty false` passed.
+- `npm run test:unit` passed with 13 files and 48 tests.
+- `npm run build` and `npm run dev` still stall before producing normal output.
+- `npm run lint` also stalls before producing normal output.
+- No browser, two-account, source audit, or deployment verification has run.
 
 ## What this project is
 
@@ -67,29 +89,32 @@ An invited person can:
 - `/preferences` stores the signed-in member's private constraints.
 - `/members` shows safe membership information and organizer invite controls.
 - `/trip-options` shows options and organizer edit and archive controls.
-- `/recommendations` is an honest placeholder. The protected optimizer action
-  is not connected yet.
+- `/recommendations` calls the protected optimizer action and displays safe
+  aggregate plans, stale states, no-solution states, and errors.
 - `/decision` is an honest placeholder. Approval rounds are not connected
   yet.
 
 ## Test evidence
 
-This command has passed:
+These commands have passed:
 
 ```sh
+npx tsc --noEmit --pretty false
 npm run test:unit
+git diff --check
 ```
 
-The result was 12 test files and 46 tests passed.
+The unit result was 13 test files and 48 tests passed.
 
 Direct esbuild transforms also passed for the touched routes and action
 modules.
 
 These checks have not passed yet:
 
-- `npm run type-check` stalled without compiler output.
-- `npm run build` stalled without Vite output.
-- The local DeepSpace development command did not produce a usable server.
+- `npm run build` stalled during Vite transformation without completing.
+- `npm run dev` did not produce a usable server.
+- `npm run lint` stalled without completing.
+- `npx deepspace app source --json` could not reach the auth service.
 - Browser smoke, API, end-to-end, and two-account authorization checks were
   not run.
 - No DeepSpace deployment was performed.
@@ -149,10 +174,11 @@ The next engineering stages are:
 
 1. Make typecheck, build, and local DeepSpace startup return normally.
 2. Run browser and two-account P07 validation.
-3. Connect the protected optimizer action and recommendation persistence.
-4. Implement immutable approval rounds and ballots.
-5. Perform the privacy red-team pass.
-6. Run the final release audit and ask for explicit deployment approval.
+3. Complete browser verification of the protected optimizer and privacy boundary.
+4. Diagnose the build, lint, and local server stalls.
+5. Implement immutable approval rounds and ballots.
+6. Perform the privacy red-team pass.
+7. Run the final release audit and ask for explicit deployment approval.
 
 ## Important source-control state
 

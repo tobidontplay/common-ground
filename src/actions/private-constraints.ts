@@ -2,6 +2,7 @@ import type { ActionHandler } from 'deepspace/worker'
 import { validatePrivateUserConstraints } from '../domain/trips.js'
 import { requireActiveTripMember } from '../server/trip-access.js'
 import type { Env } from '../../worker.js'
+import { markTripRecommendationsStale } from './stale-recommendations.js'
 
 interface PrivateConstraintsInput {
   readonly tripId?: unknown
@@ -79,6 +80,7 @@ export const savePrivateConstraintsAction: ActionHandler<Env> = async ({ userId,
     ? await tools.update('private_constraints', current.recordId, data)
     : await tools.create('private_constraints', { tripId: input.tripId, userId, ...data })
   if (!write.success) return { success: false, error: 'Private constraints could not be saved' }
+  if (!await markTripRecommendationsStale(tools, input.tripId)) return { success: false, error: 'Preferences were saved, but the previous recommendation could not be marked stale' }
 
   const response: PrivateConstraintsWriteResult = { tripId: input.tripId, updatedAt }
   return { success: true, data: response }

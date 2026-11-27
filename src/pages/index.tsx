@@ -1,60 +1,36 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, ArrowUpRight, CalendarDays, Check, ChevronRight, Compass, HeartHandshake, LockKeyhole, MapPin, Sparkles, Users } from 'lucide-react'
 import { Seo } from '../components/Seo'
 import { seo } from '../seo'
 import { AvatarStack, Button, DemoSignal, Eyebrow, Metric, Notice, PlanPreview, ProgressRail, StatusPill, BrandMark } from '../components/common-ground'
-import { optimizeTrip } from '../domain/optimizer'
-import type { ComponentCatalog, PrivateUserConstraints, TripId } from '../domain/trips'
-
-const demoMembers = [
-  { name: 'Maya', initials: 'M', tone: 'bg-primary text-primary-foreground' },
-  { name: 'Andre', initials: 'A', tone: 'bg-info text-info-foreground' },
-  { name: 'Priya', initials: 'P', tone: 'bg-success text-success-foreground' },
-  { name: 'Jonah', initials: 'J', tone: 'bg-[#d9b8a9] text-[#241711]' },
-] as const
-
-const demoTripId = 'demo-miami' as TripId
-const demoCatalog = {
-  accommodations: [
-    { id: 'stay-little-havana', tripId: demoTripId, kind: 'accommodation', title: 'Little Havana stay', description: 'Fictional curated stay', groupCostCents: 120000, inclusivePriceDescription: 'Estimated group price', attributes: { comfort: 8, convenience: 7, experience: 9 } },
-    { id: 'stay-design-district', tripId: demoTripId, kind: 'accommodation', title: 'Design District loft', description: 'Fictional curated stay', groupCostCents: 132000, inclusivePriceDescription: 'Estimated group price', attributes: { comfort: 9, convenience: 8, experience: 8 } },
-  ],
-  transports: [
-    { id: 'ride-shared', tripId: demoTripId, kind: 'transport', title: 'Shared airport transfer', description: 'Fictional curated transport', groupCostCents: 36000, inclusivePriceDescription: 'Estimated group price', attributes: { comfort: 7, convenience: 9, experience: 6 } },
-  ],
-  activities: [
-    { id: 'activity-sail', tripId: demoTripId, kind: 'activity', title: 'Sunset sail', description: 'Fictional curated activity', groupCostCents: 48000, inclusivePriceDescription: 'Estimated group price', attributes: { comfort: 6, convenience: 8, experience: 10 } },
-    { id: 'activity-table', tripId: demoTripId, kind: 'activity', title: 'Local table', description: 'Fictional curated activity', groupCostCents: 18000, inclusivePriceDescription: 'Estimated group price', attributes: { comfort: 8, convenience: 7, experience: 9 } },
-    { id: 'activity-key-biscayne', tripId: demoTripId, kind: 'activity', title: 'Key Biscayne morning', description: 'Fictional curated activity', groupCostCents: 32000, inclusivePriceDescription: 'Estimated group price', attributes: { comfort: 7, convenience: 6, experience: 9 } },
-  ],
-} as unknown as ComponentCatalog
-
-const demoPrivateConstraints = [
-  { tripId: demoTripId, userId: 'demo-maya', maxBudgetCents: 70000, weights: { comfort: 40, convenience: 30, experience: 30 }, updatedAt: '2026-01-01T00:00:00Z' },
-  { tripId: demoTripId, userId: 'demo-andre', maxBudgetCents: 80000, weights: { comfort: 25, convenience: 45, experience: 30 }, updatedAt: '2026-01-01T00:00:00Z' },
-  { tripId: demoTripId, userId: 'demo-priya', maxBudgetCents: 76000, weights: { comfort: 30, convenience: 20, experience: 50 }, updatedAt: '2026-01-01T00:00:00Z' },
-  { tripId: demoTripId, userId: 'demo-jonah', maxBudgetCents: 72000, weights: { comfort: 35, convenience: 35, experience: 30 }, updatedAt: '2026-01-01T00:00:00Z' },
-] as unknown as readonly PrivateUserConstraints[]
-
-const demoRecommendation = optimizeTrip({
-  tripId: demoTripId,
-  catalog: demoCatalog,
-  privateConstraints: demoPrivateConstraints,
-  maxReturnedAlternatives: 2,
-})
-
-const demoPlans = demoRecommendation.plans.map((plan) => ({
-  candidateId: plan.candidateId,
-  label: plan.label,
-  detail: plan.componentSummary,
-  share: '$' + (plan.estimatedShareCents / 100).toFixed(0),
-  score: String(Math.round(plan.groupFitScore)),
-}))
+import { demoMembers, getDemoPlans } from '../demo-service'
 
 export default function Landing() {
   const [selectedPlan, setSelectedPlan] = useState(0)
-  const plan = demoPlans[selectedPlan]
+  const [mayaBudgetCents, setMayaBudgetCents] = useState(70000)
+  const [previewRole, setPreviewRole] = useState<'organizer' | 'member' | 'invited'>('member')
+  useEffect(() => {
+    const saved = window.localStorage.getItem('common-ground-demo-budget-cents')
+    if (saved) {
+      const parsed = Number(saved)
+      if (Number.isSafeInteger(parsed) && parsed >= 40000 && parsed <= 120000) setMayaBudgetCents(parsed)
+    }
+  }, [])
+  useEffect(() => {
+    window.localStorage.setItem('common-ground-demo-budget-cents', String(mayaBudgetCents))
+  }, [mayaBudgetCents])
+  const demoPlans = useMemo(() => getDemoPlans(mayaBudgetCents), [mayaBudgetCents])
+  const plan = demoPlans[selectedPlan] ?? demoPlans[0]
+  useEffect(() => {
+    if (selectedPlan >= demoPlans.length) setSelectedPlan(0)
+  }, [demoPlans.length, selectedPlan])
+  function resetDemo() {
+    window.localStorage.removeItem('common-ground-demo-budget-cents')
+    setMayaBudgetCents(70000)
+    setPreviewRole('member')
+    setSelectedPlan(0)
+  }
 
   return <>
     <Seo {...seo} title="Common Ground | Choose together" description="A private decision room for finding a trip plan everyone can afford and enjoy." path="/" />
@@ -88,7 +64,7 @@ export default function Landing() {
           <section id="sandbox" className="cg-room relative overflow-hidden" aria-labelledby="sandbox-heading">
             <div className="flex flex-wrap items-start justify-between gap-5 border-b border-border px-5 pb-5 sm:px-7"><div><StatusPill tone="indigo" icon={<Sparkles className="h-3 w-3" aria-hidden="true" />}>Fictional sandbox</StatusPill><h2 id="sandbox-heading" className="mt-4 text-2xl font-semibold tracking-[-0.055em] sm:text-3xl">Miami Weekend</h2><p className="mt-2 max-w-md text-sm leading-6 text-muted-foreground">A four-friend preview of how the room makes a recommendation feel shared.</p></div><AvatarStack members={demoMembers} label="Maya, Andre, Priya, and Jonah, fictional friends" /></div>
             <div className="px-5 py-5 sm:px-7"><ProgressRail current={2} labels={['Invite', 'Shape', 'Meet in the middle', 'Decide']} /><div className="mt-6 grid gap-3 sm:grid-cols-3"><Metric label="People" value="04" detail="fictional friends" /><Metric label="Shortlist" value="03" detail="curated plans" tone="indigo" /><Metric label="Private" value="100%" detail="inputs stay hidden" tone="success" /></div></div>
-            <div className="cg-room-reveal px-5 py-5 sm:px-7"><div className="flex items-end justify-between gap-4"><div><Eyebrow icon={<Sparkles className="h-3.5 w-3.5" aria-hidden="true" />} tone="indigo">Preview recommendation</Eyebrow><p className="mt-3 text-xl font-semibold tracking-[-0.045em]">{plan.label}</p></div><div className="text-right"><p className="cg-mono text-3xl text-primary">{plan.score}</p><p className="text-[11px] text-muted-foreground">group fit</p></div></div><p className="mt-2 text-sm leading-6 text-muted-foreground">{plan.detail}</p><div className="mt-5 grid gap-3">{demoPlans.map((candidate, index) => <PlanPreview key={candidate.candidateId} {...candidate} selected={selectedPlan === index} onSelect={() => setSelectedPlan(index)} />)}</div><Notice title="The group sees the common ground." icon={<Check className="h-4 w-4" aria-hidden="true" />}>No individual budget, preference weight, or ballot is shown in this group view.</Notice></div>
+            <div className="cg-room-reveal px-5 py-5 sm:px-7"><div className="flex items-end justify-between gap-4"><div><Eyebrow icon={<Sparkles className="h-3.5 w-3.5" aria-hidden="true" />} tone="indigo">Preview recommendation</Eyebrow><p className="mt-3 text-xl font-semibold tracking-[-0.045em]">{plan?.label ?? 'No feasible plan yet'}</p></div><div className="text-right"><p className="cg-mono text-3xl text-primary">{plan?.score ?? '--'}</p><p className="text-[11px] text-muted-foreground">group fit</p></div></div><p className="mt-2 text-sm leading-6 text-muted-foreground">{plan?.detail ?? 'Raise the fictional budget to explore the shortlist.'}</p><div className="mt-5 grid gap-4 rounded-xl border border-border bg-background/40 p-4"><div className="flex flex-wrap items-center justify-between gap-3"><label htmlFor="demo-budget" className="text-sm font-medium">Maya's fictional budget</label><span className="cg-mono text-sm text-primary">${(mayaBudgetCents / 100).toFixed(0)} / person</span></div><input id="demo-budget" type="range" min="40000" max="120000" step="1000" value={mayaBudgetCents} onChange={(event) => setMayaBudgetCents(Number(event.target.value))} className="w-full accent-primary" /><div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end"><label className="grid gap-2 text-sm font-medium">Fictional role preview<select className="cg-field" value={previewRole} onChange={(event) => setPreviewRole(event.target.value as typeof previewRole)}><option value="organizer">Organizer</option><option value="member">Member</option><option value="invited">Invitation view</option></select></label><Button type="button" variant="ghost" size="sm" onClick={resetDemo}>Reset demo</Button></div><p className="text-xs leading-5 text-muted-foreground">Previewing the fictional {previewRole} view. This control changes only synthetic copy and local browser state.</p></div><div className="mt-5 grid gap-3">{demoPlans.map((candidate, index) => <PlanPreview key={candidate.candidateId} {...candidate} selected={selectedPlan === index} onSelect={() => setSelectedPlan(index)} />)}</div><Notice title="The group sees the common ground." icon={<Check className="h-4 w-4" aria-hidden="true" />}>No individual budget, preference weight, or ballot is shown in this group view.</Notice></div>
             <div className="grid gap-3 border-t border-border px-5 py-5 sm:grid-cols-2 sm:px-7"><DemoSignal label="Destination" value="Miami, Florida" icon={<MapPin className="h-4 w-4" aria-hidden="true" />} /><DemoSignal label="Window" value="May 16 to 19, 2026" icon={<CalendarDays className="h-4 w-4" aria-hidden="true" />} /></div>
             <p className="border-t border-border px-5 py-4 text-center text-xs text-muted-foreground sm:px-7">Synthetic data only. This preview does not save, invite, vote, or authenticate.</p>
           </section>

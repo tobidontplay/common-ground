@@ -7,6 +7,7 @@ import { archiveOptionAction, updateOptionAction } from './update-option.js'
 import { revokeInviteAction } from './revoke-invite.js'
 import { getTripOverviewAction } from './trip-overview.js'
 import { savePrivateConstraintsAction } from './private-constraints.js'
+import { generateRecommendationAction } from './generate-recommendation.js'
 
 export const actions: Record<string, ActionHandler<Env>> = {
   createOption: createOptionAction,
@@ -18,4 +19,5 @@ export const actions: Record<string, ActionHandler<Env>> = {
   revokeInvite: revokeInviteAction,
   getTripOverview: getTripOverviewAction,
   savePrivateConstraints: savePrivateConstraintsAction,
+  generateRecommendation: generateRecommendationAction,
 }
